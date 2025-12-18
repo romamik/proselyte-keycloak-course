@@ -8,8 +8,8 @@ services:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: keycloak
-    ports:
-      - "5433:5432"
+    # ports:
+      # - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -25,15 +25,22 @@ services:
       KC_DB_URL_DATABASE: keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloak
-      KC_HOSTNAME: localhost
+      KC_HOSTNAME: http://proselyte-kc.local.test
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: admin
-    ports:
-      - "9090:8080"
+    # ports:
+      # - "9090:8080"
     depends_on:
       - postgres
     networks:
       - keycloak_net
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.proselyte-kc.rule=Host(`proselyte-kc.local.test`)"
+      - "traefik.http.routers.proselyte-kc.entrypoints=web"
+      # - "traefik.http.routers.proselyte-kc.tls=true"
+      - "traefik.http.services.proselyte-kc.loadbalancer.server.port=8080"
 
   eventapp:
     build:
@@ -41,8 +48,8 @@ services:
     container_name: eventapp
     depends_on:
       - keycloak
-    ports:
-      - "8091:8091"
+    # ports:
+      # - "8091:8091"
     networks:
       - keycloak_net
 
@@ -56,9 +63,20 @@ services:
       - "8092:8092"
     networks:
       - keycloak_net
-
+      - traefik
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.proselyte.rule=Host(`proselyte.local.test`)"
+      - "traefik.http.routers.proselyte.entrypoints=web"
+      # - "traefik.http.routers.proselyte.tls=true"
+      - "traefik.http.services.proselyte.loadbalancer.server.port=8091"
+    extra_hosts:
+      - "proselyte-kc.local.test:host-gateway"
 volumes:
   postgres_data:
 
 networks:
   keycloak_net:
+  traefik:
+    external:
+      true
